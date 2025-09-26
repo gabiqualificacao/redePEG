@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rede Radial - Política é Guerra</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #000;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+        
+        .container {
+            background: #222;
+            padding: 40px;
+            border-radius: 25px;
+            display: inline-block;
+            border: 4px solid #444;
+        }
+        
+        h1 {
+            color: #ff4444;
+            font-size: 48px;
+            margin: 30px 0;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+        }
+        
+        svg {
+            background: radial-gradient(circle, #333 20%, #111 80%);
+            border: 4px solid #555;
+            border-radius: 20px;
+            display: block;
+            margin: 0 auto;
+        }
+        
+        .info {
+            color: #44ff44;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 30px 0;
+        }
+        
+        .debug {
+            background: #333;
+            color: #44ff44;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 30px 0;
+            font-family: monospace;
+            border: 2px solid #444;
+            font-size: 18px;
+        }
+        
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 10000;
+        }
+        
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #333, #111);
+            border: 5px solid #ff4444;
+            border-radius: 25px;
+            padding: 50px;
+            max-width: 900px;
+            width: 85%;
+            max-height: 80%;
+            overflow-y: auto;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 50px;
+            color: #ff4444;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .close-btn:hover {
+            color: #ff8888;
+        }
+        
+        .modal-title {
+            color: #ff4444;
+            font-size: 36px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .modal-text {
+            color: white;
+            font-size: 20px;
+            line-height: 1.7;
+            text-align: justify;
+            margin-bottom: 30px;
+            background: rgba(0,0,0,0.3);
+            padding: 25px;
+            border-radius: 15px;
+        }
+        
+        .modal-tags {
+            background: #444;
+            color: #44ff44;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 25px 0;
+        }
+        
+        .modal-author {
+            background: #555;
+            color: #ffff44;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            font-weight: bold;
+            margin: 25px 0;
+            font-size: 24px;
+        }
+        
+        .modal-reference {
+            background: #444;
+            color: #4488ff;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 25px 0;
+            font-size: 18px;
+        }
+        
+        .modal-reference a {
+            color: #4488ff;
+            word-break: break-all;
+        }
+        
+        /* SVG STYLES */
+        .node {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .node:hover {
+            filter: brightness(1.5) drop-shadow(0 0 10px currentColor);
+        }
+        
+        .node:active {
+            filter: brightness(2) drop-shadow(0 0 15px currentColor);
+        }
+        
+        .node-text {
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            fill: white;
+            text-anchor: middle;
+            dominant-baseline: central;
+            pointer-events: none;
+        }
+        
+        .edge {
+            stroke: white;
+            stroke-width: 3;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 POLÍTICA É GUERRA 🎯</h1>
+        
+        <svg width="800" height="800" id="svg">
+        </svg>
+        
+        <div class="info">
+            Clique nos nós: DEFESA • ARMAS • LUTA • ESTRATÉGIA • ALVO • PERSEGUIÇÃO • INIMIGO • COMANDO • VENCER
+        </div>
+        
+        <div class="debug" id="status">
+            Carregando rede...
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div id="modal" class="modal" onclick="closeModal()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <div id="modalBody">
+                <!-- Conteúdo será inserido aqui -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURAÇÕES PARA TELA DE PC
+        const SVG = document.getElementById('svg');
+        const STATUS = document.getElementById('status');
+        const MODAL = document.getElementById('modal');
+        const MODAL_BODY = document.getElementById('modalBody');
+        
+        const CENTER = { x: 400, y: 400 };
+        const RADIUS = { central: 70, medium: 50, small: 35 };
+        const DISTANCE = { medium: 180, small: 280 };
+        
+        const COLORS = [
+            '#ff4444', '#44ff44', '#4444ff', '#ffff44', '#ff44ff', '#44ffff',
+            '#ff8844', '#88ff44', '#4488ff', '#ff4488', '#88ff88', '#8888ff',
+            '#ffaa44', '#aa44ff', '#44aaff', '#aaff44'
+        ];
+        
+        const MEDIUM_NODES = ['DEFESA', 'ARMAS', 'LUTA', 'ESTRATÉGIA', 'ATAQUE', 'SALVAR', 'COMBATE', 'PROTEÇÃO'];
+        
+        // Posicionamento dos nós pequenos
+        const SMALL_NODES = [
+            { label: 'INIMIGO', angle: 0.3 },
+            { label: 'PERSEGUIÇÃO', angle: 1.2 },
+            { label: 'COMANDO', angle: 2.1 },
+            { label: 'VENCER', angle: 3.0 },
+            { label: 'ALIANÇA', angle: 3.9 },
+            { label: 'CONQUISTA', angle: 4.8 },
+            { label: 'ALVO', angle: 5.7 }
+        ];
+        
+        // DADOS DAS OCORRÊNCIAS
+        const DATA = {
+            'DEFESA': {
+                title: 'OCORRÊNCIA 85',
+                text: 'Outros, como o próprio George W. Bush, caíram nessa porque foram treinados na escola "realista" de Hans Morgenthau e, raciocinando apenas em termos de poderes estatais, sem avaliar corretamente as linhas de força ideológicas que se superpõem às fronteiras nacionais, acreditaram ser possível unificar a esquerda e a direita americanas num combate patriótico contra um inimigo externo. Tornaram-se assim indefesos ante o inimigo interno que só se fingiu de seu aliado nas primeiras semanas depois do 11 de setembro para poder mais facilmente esfaqueá-los pelas costas nos anos que se seguiram. Qualquer que seja o caso, o resultado é enfraquecimento e derrota.',
+                tags: 'GeorgeWBush escolarealistadeHansMorgenthau poderesestats linhadeforça ideológicas fronteiras nacionais esquerdadireita combatepatriótico inimigoexterno inimigoincerno 11desetembro enfraquecimento derrota',
+                author: 'Olavo de Carvalho',
+                reference: 'Marxismo - Página 115'
+            },
+            'ARMAS': {
+                title: 'OCORRÊNCIA 4',
+                text: 'Tudo isso veio a tornar a desinformação uma arma de uso generalizado e permanente, principalmente depois que, pela primeira vez na história dos imperialismos, a expansão da URSS se fez muito mais pelo artifício de fomentar revoluções do que pelo envio de tropas, de modo que praticamente cada "guerra de libertação" ocorrida no século XX terminou com a instauração de mais um satélite soviético.',
+                tags: 'desinformação arma usogeneralizado permanente história imperialismos expansão URSS artifício revoluções tropas guerradelibertação séculoXX satélitesoviético',
+                author: 'Olavo de Carvalho',
+                reference: 'O mínimo que você deveria saber para deixar de ser um idiota - Página 389'
+            },
+            'LUTA': {
+                title: 'OCORRÊNCIA 127',
+                text: 'Negando contra toda evidência o alcance militar e estratégico do narcotráfico no continente, deixaram crescer impunemente o inimigo, enquanto se vangloriavam de não se rebaixar a "funções policiais". Fugindo à luta maior, à luta para salvar o país da trama continental urdida pela aliança macabra de comunistas e traficantes, agora só lhes resta tentar mostrar serviço saindo à cata de bandidinhos avulsos e provando que já não estão capacitadas nem para isso.',
+                tags: 'evidência alcancemilitar estratégico narcotráfico continente impunemente inimigo funçõespoliciais lutamaior salvarpaís tramacontinental aliançamacabra comunistas traficantes bandidinhos capacitadas',
+                author: 'Olavo de Carvalho',
+                reference: 'Marxismo - Página 444'
+            },
+            'ESTRATÉGIA': {
+                title: 'OCORRÊNCIA 67',
+                text: 'Ora, não havendo opção entre legalidade e ilegalidade, ação parlamentar e ação de guerra, combate de palavras e combate militar, mas sim sempre convergência e articulação mesmo por trás da duplicidade aparentemente incoerente das duas correntes de atuação, o deputado Genoíno sabe que, ao assumir sua aparente opção pela via pacífica, está simplesmente desempenhando um dos papéis do enredo revolucionário, seguro de que alguém estará se incumbindo do papel complementar e fazendo a parte suja do serviço, sem comprometer em nada a imagem de bonzinho que as circunstâncias e conveniências da estratégia esquerdista atribuíram no momento à pessoa do deputado. José Genoíno sabe que, excluída do campo de sua atuação pessoal, a parte violenta da ação revolucionária não foi de maneira alguma excluída da estratégia global do esquerdismo',
+                tags: 'guerra combater revolução esquerda campo violência estratégia',
+                author: 'Olavo de Carvalho',
+                reference: 'Imbecil Coletivo - Página 296'
+            },
+            'ATAQUE': {
+                title: 'GUIA CONTRA A DITADURA',
+                text: 'Qualquer ataque a instituições públicas ou a seus agentes, pode ser considerado ato inconstitucional ou ilegal e pode gerar reações que atrasam o movimento. Tempo: a maioria das mudanças políticas não vêm de uma só mobilização pontual, portanto, os planos têm de prever fases, ter agenda e novas ações. Foco nas mensagens: poucas mensagens, coesas, sem variações e sem generalizações; a mensagem tem que ser clara, com resultados mensuráveis (aprovação de um projeto de lei ou mudança constitucional, por exemplo) e com condicionantes em caso de não gerar o resultado esperado. Foco no alvo: nomeie um alvo do qual se espera uma reação. Atualmente, por exemplo, acredito que a pressão tenha que ser sobre os políticos mais numerosos e mais fracos: notadamente os parlamentares do Centrão.',
+                tags: 'lutar ditadura perder objetivo tática mobilizar atacar agente plano alvo visibilidade populismo',
+                author: 'Luiz Philippe de Orleans e Bragança',
+                reference: 'https://www.gazetadopovo.com.br/vozes/luiz-philippe-de-orleans-e-braganca/guia-contra-a-ditadura/'
+            },
+            'ALVO': {
+                title: 'OCORRÊNCIA 15',
+                text: 'Isabella formalizou um pedido de refúgio e posteriormente conseguiu asilo político na Europa. De acordo com uma ONG, ela foi a primeira mulher no mundo a obter refúgio por ser alvo de perseguição em razão de críticas à ideologia de gênero — mais um recorde negativo para a agenda woke',
+                tags: 'refúgio asilopolítico alvo perseguir ideologiadegênero agendawoke',
+                author: 'Nikolas Ferreira',
+                reference: 'https://www.gazetadopovo.com.br/vozes/nikolas-ferreira/cancelada-por-opiniao-feminista-perseguida-pela-propria-esquerda/'
+            },
+            'PERSEGUIÇÃO': {
+                title: 'OCORRÊNCIA 31',
+                text: 'Abusos de poder não faltam, mas muita gente ainda se cala, seja por medo e covardia, seja por interesse. Enquanto os alvos forem basicamente de direita, a esquerda tucana fará vista grossa, continuará passando pano para o arbítrio do sistema que persegue conservadores. São pessoas desprovidas de princípios morais, ou totalmente acovardadas e com receio das consequências se ousarem condenar os abusos.',
+                tags: 'abusosdepoder medo covardia interesse direita esquerdatucana arbítrio sistema perseguição conservadores princípiosmorais consequências',
+                author: 'Rodrigo Constantino',
+                reference: 'https://www.gazetadopovo.com.br/rodrigo-constantino/silencio-dos-covardes-perseguicao-direita-stf/'
+            },
+            'INIMIGO': {
+                title: 'OCORRÊNCIA 69',
+                text: 'A profecia envelheceu muito mal, claro. E cabe, aqui, não "tirar sarro" do analista que erra tudo, mas sim refletir sobre o motivo de tantos erros absurdos, até mesmo infantis. O fato de ter gente que pensa como o Guga no comando dos Estados Unidos é algo assustador, e compreender isso é importante para saber como reverter esse quadro sombrio. Para efeito de síntese, tentarei explicar o que entendo como o principal equívoco nas premissas desses esquerdistas com uma frase: quando o xerife do mundo se mostra frouxo, os inimigos da liberdade ficam mais ousados. Ou, numa outra frase lapidar que desejo um dia usar como minha última tatuagem: "Si vis pacem para bellum", ou seja, se quer paz prepare-se para a guerra.',
+                tags: 'profecia analista erros esquerdistas EstadosUnidos xerife liberdade inimigos ousados sivispaceimparabellum paz guerra',
+                author: 'Rodrigo Constantino',
+                reference: 'https://www.gazetadopovo.com.br/rodrigo-constantino/guga-chacra-tranquilidade-nao-veio-trump-ocidente-paz-guerra/'
+            },
+            'COMANDO': {
+                title: 'OCORRÊNCIA 69',
+                text: 'A profecia envelheceu muito mal, claro. E cabe, aqui, não "tirar sarro" do analista que erra tudo, mas sim refletir sobre o motivo de tantos erros absurdos, até mesmo infantis. O fato de ter gente que pensa como o Guga no comando dos Estados Unidos é algo assustador, e compreender isso é importante para saber como reverter esse quadro sombrio. Para efeito de síntese, tentarei explicar o que entendo como o principal equívoco nas premissas desses esquerdistas com uma frase: quando o xerife do mundo se mostra frouxo, os inimigos da liberdade ficam mais ousados. Ou, numa outra frase lapidar que desejo um dia usar como minha última tatuagem: "Si vis pacem para bellum", ou seja, se quer paz prepare-se para a guerra.',
+                tags: 'profecia analista erros esquerdistas EstadosUnidos xerife liberdade inimigos ousados sivispaceimparabellum paz guerra',
+                author: 'Rodrigo Constantino',
+                reference: 'https://www.gazetadopovo.com.br/rodrigo-constantino/guga-chacra-tranquilidade-nao-veio-trump-ocidente-paz-guerra/'
+            },
+            'VENCER': {
+                title: 'OCORRÊNCIA 91',
+                text: 'Esse tipo de justiça hedionda não surge do nada. Ela pressupõe décadas de destruição da inteligência jurídica, substituída gradativamente por automatismos verbais politicamente agradáveis à "mentalidade revolucionária". E essa substituição não ocorre antes que toda a esfera da cultura superior e da educação tenha sido infectada de contracultura. De que adianta "mobilizar o empresariado" para neutralizar este ou aquele efeito específico de um processo geral de degradação cultural ante o qual esse empresariado permaneceu neutro ou alegremente cúmplice ao longo de trinta anos? De que vale tentar enxugar uns respingos, quando a onda que os dispara já se avolumou a ponto de submergir o território inteiro? De que vale tentar vencer uma batalha, quando já se aceitou perder a guerra? Ou o empresariado se dispõe a combater em todos os fronts, inclusive os mais remotos do seu interesse imediato, ou para logo com essa farsa suicida de defender no varejo aquilo que já cedeu no atacado.',
+                tags: 'justiça hedionda inteligênciajurídica automatismos mentalidaderevolucionária contracultura empresariado degradaçãocultural batalha guerra fronts varejo atacado',
+                author: 'Olavo de Carvalho',
+                reference: 'O mínimo que você deveria saber para deixar de ser um idiota - Página 178'
+            }
+        };
+        
+        function updateStatus(msg) {
+            console.log(msg);
+            STATUS.textContent = msg;
+        }
+        
+        function createSVGElement(tag, attributes) {
+            const elem = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            for (let key in attributes) {
+                elem.setAttribute(key, attributes[key]);
+            }
+            return elem;
+        }
+        
+        function openModal(nodeLabel) {
+            updateStatus('Abrindo modal para: ' + nodeLabel);
+            
+            const data = DATA[nodeLabel];
+            if (data) {
+                MODAL_BODY.innerHTML = `
+                    <div class="modal-title">${data.title}</div>
+                    <div class="modal-text">${data.text}</div>
+                    <div class="modal-tags"><strong>TAGS:</strong> ${data.tags}</div>
+                    <div class="modal-author"><strong>AUTOR:</strong> ${data.author}</div>
+                    <div class="modal-reference">
+                        <strong>REFERÊNCIA:</strong><br>
+                        <a href="${data.reference}" target="_blank">${data.reference}</a>
+                    </div>
+                `;
+                MODAL.style.display = 'block';
+                updateStatus('✅ Modal aberto com sucesso!');
+            } else {
+                alert('Clicou em "' + nodeLabel + '"!\nConteúdo será adicionado em breve.');
+                updateStatus('Clicado: ' + nodeLabel + ' (sem dados)');
+            }
+        }
+        
+        function closeModal() {
+            MODAL.style.display = 'none';
+            updateStatus('Modal fechado');
+        }
+        
+        updateStatus('Criando elementos...');
+        
+        // === ARESTAS PRIMEIRO ===
+        // Arestas dos nós médios
+        for (let i = 0; i < MEDIUM_NODES.length; i++) {
+            const angle = (i * 2 * Math.PI) / MEDIUM_NODES.length;
+            const endX = CENTER.x + DISTANCE.medium * Math.cos(angle);
+            const endY = CENTER.y + DISTANCE.medium * Math.sin(angle);
+            const startX = CENTER.x + RADIUS.central * Math.cos(angle);
+            const startY = CENTER.y + RADIUS.central * Math.sin(angle);
+            
+            const line = createSVGElement('line', {
+                x1: startX, y1: startY, x2: endX, y2: endY,
+                class: 'edge'
+            });
+            SVG.appendChild(line);
+        }
+        
+        // Arestas dos nós pequenos
+        for (let node of SMALL_NODES) {
+            const endX = CENTER.x + DISTANCE.small * Math.cos(node.angle);
+            const endY = CENTER.y + DISTANCE.small * Math.sin(node.angle);
+            const startX = CENTER.x + RADIUS.central * Math.cos(node.angle);
+            const startY = CENTER.y + RADIUS.central * Math.sin(node.angle);
+            
+            const line = createSVGElement('line', {
+                x1: startX, y1: startY, x2: endX, y2: endY,
+                class: 'edge'
+            });
+            SVG.appendChild(line);
+        }
+        
+        // === NÓ CENTRAL ===
+        const centralCircle = createSVGElement('circle', {
+            cx: CENTER.x, cy: CENTER.y, r: RADIUS.central,
+            fill: COLORS[0], stroke: 'white', 'stroke-width': '4',
+            class: 'node'
+        });
+        SVG.appendChild(centralCircle);
+        
+        const centralText1 = createSVGElement('text', {
+            x: CENTER.x, y: CENTER.y - 12,
+            'font-size': '18', class: 'node-text'
+        });
+        centralText1.textContent = 'POLÍTICA É';
+        SVG.appendChild(centralText1);
+        
+        const centralText2 = createSVGElement('text', {
+            x: CENTER.x, y: CENTER.y + 12,
+            'font-size': '18', class: 'node-text'
+        });
+        centralText2.textContent = 'GUERRA';
+        SVG.appendChild(centralText2);
+        
+        // === NÓS MÉDIOS ===
+        for (let i = 0; i < MEDIUM_NODES.length; i++) {
+            const angle = (i * 2 * Math.PI) / MEDIUM_NODES.length;
+            const x = CENTER.x + DISTANCE.medium * Math.cos(angle);
+            const y = CENTER.y + DISTANCE.medium * Math.sin(angle);
+            const label = MEDIUM_NODES[i];
+            
+            const circle = createSVGElement('circle', {
+                cx: x, cy: y, r: RADIUS.medium,
+                fill: COLORS[i + 1], stroke: 'white', 'stroke-width': '3',
+                class: 'node'
+            });
+            
+            circle.onclick = () => {
+                updateStatus('🖱️ Clique em: ' + label);
+                openModal(label);
+            };
+            
+            const text = createSVGElement('text', {
+                x: x, y: y, 'font-size': '14',
+                class: 'node-text'
+            });
+            text.textContent = label;
+            
+            SVG.appendChild(circle);
+            SVG.appendChild(text);
+        }
+        
+        // === NÓS PEQUENOS ===
+        for (let i = 0; i < SMALL_NODES.length; i++) {
+            const node = SMALL_NODES[i];
+            const x = CENTER.x + DISTANCE.small * Math.cos(node.angle);
+            const y = CENTER.y + DISTANCE.small * Math.sin(node.angle);
+            
+            const circle = createSVGElement('circle', {
+                cx: x, cy: y, r: RADIUS.small,
+                fill: COLORS[i + 9], stroke: 'white', 'stroke-width': '3',
+                class: 'node'
+            });
+            
+            circle.onclick = () => {
+                updateStatus('🖱️ Clique em: ' + node.label);
+                openModal(node.label);
+            };
+            
+            const text = createSVGElement('text', {
+                x: x, y: y, 'font-size': '12',
+                class: 'node-text'
+            });
+            text.textContent = node.label;
+            
+            SVG.appendChild(circle);
+            SVG.appendChild(text);
+        }
+        
+        // Evento ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+        
+        updateStatus('✅ Rede carregada! 9 nós funcionais - EFEITO BRILHO ADICIONADO!');
+    </script>
+</body>
+</html>
